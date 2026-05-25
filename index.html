@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Times Tables</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1a2e;
+    --card: #16213e;
+    --accent: #e94560;
+    --green: #06d6a0;
+    --yellow: #ffd166;
+    --blue: #118ab2;
+    --purple: #7b5ea7;
+    --text: #fffffe;
+    --muted: #a7a9be;
+    --radius: 16px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+  }
+
+  .screen { display: none; flex-direction: column; align-items: center; width: 100%; max-width: 540px; }
+  .screen.active { display: flex; }
+
+  /* ── HOME ── */
+  #home { gap: 20px; padding-top: 32px; }
+  .logo { font-size: 64px; }
+  h1 { font-size: 2rem; font-weight: 800; text-align: center; }
+  h1 span { color: var(--yellow); }
+
+  .range-picker { background: var(--surface); border-radius: var(--radius); padding: 20px; width: 100%; }
+  .range-picker h3 { font-size: 0.85rem; color: var(--muted); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 1px; }
+  .table-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+  .tbl-btn {
+    padding: 10px 0;
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background: var(--card);
+    color: var(--text);
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .tbl-btn.selected { background: var(--blue); border-color: #67c8ff; }
+  .tbl-btn:hover { transform: scale(1.07); }
+
+  .stats-preview {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 18px;
+    width: 100%;
+    display: flex;
+    gap: 12px;
+    justify-content: space-around;
+  }
+  .stat-item { text-align: center; }
+  .stat-num { font-size: 1.7rem; font-weight: 800; color: var(--yellow); }
+  .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
+
+  .btn-row { display: flex; gap: 12px; width: 100%; }
+  .btn {
+    flex: 1; padding: 15px; border: none; border-radius: var(--radius);
+    font-size: 1.05rem; font-weight: 700; cursor: pointer;
+    transition: transform .12s, filter .12s;
+  }
+  .btn:hover { transform: translateY(-2px); filter: brightness(1.12); }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-secondary { background: var(--surface); color: var(--text); }
+  .btn-diag { background: var(--purple); color: #fff; }
+
+  .diag-banner {
+    background: linear-gradient(135deg, #2a1a4e, #1a2a4e);
+    border: 1px solid var(--purple);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    width: 100%;
+    font-size: 0.9rem;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.5;
+  }
+  .diag-banner strong { color: var(--text); }
+
+  /* ── DIAGNOSIS ── */
+  #diagnosis { gap: 20px; padding-top: 24px; }
+
+  .diag-intro-card {
+    background: var(--surface);
+    border-radius: 24px;
+    padding: 36px 28px;
+    width: 100%;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .diag-intro-card h2 { font-size: 1.8rem; font-weight: 800; }
+  .diag-intro-card h2 span { color: var(--purple); }
+  .diag-intro-card p { color: var(--muted); line-height: 1.6; font-size: 0.95rem; }
+  .diag-steps { display: flex; flex-direction: column; gap: 10px; width: 100%; text-align: left; }
+  .diag-step { display: flex; align-items: center; gap: 12px; font-size: 0.9rem; color: var(--muted); }
+  .diag-step-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--purple); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.85rem; flex-shrink: 0;
+  }
+
+  .diag-q-wrap { width: 100%; }
+  .diag-progress-bar { width: 100%; height: 5px; background: var(--surface); border-radius: 99px; overflow: hidden; margin-bottom: 12px; }
+  .diag-progress-fill { height: 100%; background: linear-gradient(90deg, var(--purple), #b48ef0); border-radius: 99px; transition: width .3s; }
+  .diag-counter { text-align: center; font-size: 0.85rem; color: var(--muted); margin-bottom: 16px; }
+
+  .diag-card {
+    background: var(--surface);
+    border-radius: 24px;
+    padding: 36px 28px;
+    width: 100%;
+    text-align: center;
+  }
+  .diag-label { font-size: 0.8rem; color: var(--purple); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; font-weight: 700; }
+  .diag-question { font-size: 3.2rem; font-weight: 900; letter-spacing: -2px; margin-bottom: 24px; }
+  .diag-question .op { color: var(--muted); font-weight: 400; }
+  .diag-question .qm { color: var(--yellow); }
+  .diag-answer-row { display: flex; gap: 12px; align-items: center; justify-content: center; }
+  .diag-feedback { margin-top: 18px; min-height: 40px; font-size: 1.2rem; font-weight: 700; }
+  .diag-feedback.ok { color: var(--green); }
+  .diag-feedback.bad { color: var(--accent); }
+
+  /* results */
+  .diag-results-card {
+    background: var(--surface);
+    border-radius: 24px;
+    padding: 28px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .diag-results-card h2 { font-size: 1.5rem; font-weight: 800; text-align: center; }
+  .table-result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .table-result-item {
+    border-radius: 12px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+  .table-result-item .tname { font-size: 1rem; }
+  .table-result-item .tscore { font-size: 0.8rem; opacity: .8; }
+  .table-result-item.strong { background: rgba(6,214,160,.18); border: 1px solid #06d6a0; }
+  .table-result-item.ok { background: rgba(255,209,102,.12); border: 1px solid #ffd166; }
+  .table-result-item.weak { background: rgba(233,69,96,.18); border: 1px solid #e94560; }
+  .table-result-item.unseen { background: var(--card); border: 1px solid #333; color: var(--muted); }
+
+  .diag-summary-text { font-size: 0.9rem; color: var(--muted); text-align: center; line-height: 1.5; }
+  .diag-summary-text strong { color: var(--text); }
+
+  /* ── QUIZ ── */
+  #quiz { gap: 20px; padding-top: 24px; }
+  .progress-bar { width: 100%; height: 6px; background: var(--surface); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--accent)); border-radius: 99px; transition: width .4s; }
+  .hud { display: flex; justify-content: space-between; width: 100%; font-size: 0.9rem; color: var(--muted); }
+  .streak-badge { background: var(--yellow); color: #000; border-radius: 99px; padding: 2px 12px; font-weight: 700; font-size: 0.85rem; }
+
+  .question-card {
+    background: var(--surface);
+    border-radius: 24px;
+    padding: 36px 28px;
+    width: 100%;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .question-card::before {
+    content: ''; position: absolute; top: -40px; right: -40px;
+    width: 120px; height: 120px; background: var(--accent);
+    border-radius: 50%; opacity: .07;
+  }
+  .difficulty-dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); opacity: .3; }
+  .dot.active { background: var(--accent); opacity: 1; }
+  .question-text { font-size: 3.2rem; font-weight: 900; letter-spacing: -2px; }
+  .question-text .op { color: var(--muted); font-weight: 400; }
+  .question-text .q-mark { color: var(--yellow); }
+  .answer-area { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 24px; }
+  .answer-input {
+    width: 110px; padding: 14px;
+    font-size: 1.8rem; font-weight: 800; text-align: center;
+    background: var(--card); border: 3px solid var(--card);
+    border-radius: var(--radius); color: var(--text); outline: none;
+    transition: border-color .15s;
+  }
+  .answer-input:focus { border-color: var(--blue); }
+  .answer-input.wrong { border-color: var(--accent); animation: shake .35s; }
+  .answer-input.right { border-color: var(--green); }
+
+  @keyframes shake {
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-8px)}
+    40%{transform:translateX(8px)}
+    60%{transform:translateX(-6px)}
+    80%{transform:translateX(6px)}
+  }
+  .check-btn {
+    padding: 14px 24px; background: var(--blue); color: #fff;
+    border: none; border-radius: var(--radius);
+    font-size: 1.2rem; cursor: pointer; font-weight: 700;
+    transition: transform .12s, filter .12s;
+  }
+  .check-btn:hover { filter: brightness(1.15); transform: scale(1.04); }
+  .feedback {
+    margin-top: 18px; min-height: 48px; font-size: 1.2rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .feedback.correct { color: var(--green); }
+  .feedback.incorrect { color: var(--accent); }
+
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; margin-top: 8px; }
+  .choice-btn {
+    padding: 18px; font-size: 1.4rem; font-weight: 800;
+    border: 3px solid var(--card); border-radius: var(--radius);
+    background: var(--card); color: var(--text); cursor: pointer; transition: all .15s;
+  }
+  .choice-btn:hover { border-color: var(--blue); transform: scale(1.03); }
+  .choice-btn.correct-choice { border-color: var(--green); background: rgba(6,214,160,.18); }
+  .choice-btn.wrong-choice { border-color: var(--accent); background: rgba(233,69,96,.18); }
+
+  .session-end { display: none; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
+  .session-end.visible { display: flex; }
+
+  /* ── PROGRESS ── */
+  #stats-screen { gap: 20px; padding-top: 24px; }
+  #stats-screen h2 { font-size: 1.4rem; font-weight: 800; }
+  .heat-grid { background: var(--surface); border-radius: var(--radius); padding: 16px; width: 100%; overflow-x: auto; }
+  .heat-table { border-collapse: collapse; font-size: 0.72rem; }
+  .heat-table th { color: var(--muted); font-size: 0.7rem; padding: 5px 7px; text-align: center; font-weight: 600; }
+  .heat-cell {
+    width: 34px; height: 34px; border-radius: 7px;
+    text-align: center; vertical-align: middle;
+    font-size: 0.65rem; font-weight: 600;
+    cursor: default; transition: transform .12s;
+    color: rgba(255,255,255,.85);
+  }
+  .heat-cell:hover { transform: scale(1.3); z-index: 2; position: relative; }
+  .global-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; width: 100%; }
+  .global-stat { background: var(--surface); border-radius: var(--radius); padding: 14px; text-align: center; }
+  .global-stat .num { font-size: 1.8rem; font-weight: 800; color: var(--yellow); }
+  .global-stat .lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
+  .legend { display: flex; gap: 10px; align-items: center; font-size: 0.75rem; color: var(--muted); flex-wrap: wrap; justify-content: center; }
+  .legend-item { display: flex; align-items: center; gap: 4px; }
+  .legend-swatch { width: 14px; height: 14px; border-radius: 3px; }
+
+  /* ── NAV ── */
+  .nav { display: flex; gap: 8px; width: 100%; max-width: 540px; margin-bottom: 8px; }
+  .nav-btn {
+    flex: 1; padding: 10px; border: none; border-radius: 12px;
+    background: var(--surface); color: var(--muted);
+    font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all .15s;
+  }
+  .nav-btn.active { background: var(--card); color: var(--text); }
+  .nav-btn:hover { color: var(--text); }
+
+  /* ── CELEBRATION ── */
+  .confetti-wrap { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100; }
+  .confetti-piece {
+    position: absolute; top: -20px;
+    animation: fall linear forwards; border-radius: 2px;
+  }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+
+  @media (max-width: 420px) {
+    .question-text, .diag-question { font-size: 2.6rem; }
+    .choice-btn { font-size: 1.2rem; padding: 14px; }
+    .heat-cell { width: 26px; height: 26px; font-size: 0.55rem; }
+    .table-result-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="showScreen('home')">🏠 Home</button>
+  <button class="nav-btn" onclick="showScreen('diagnosis')">🔍 Diagnose</button>
+  <button class="nav-btn" onclick="showScreen('quiz')" id="nav-quiz">▶ Practice</button>
+  <button class="nav-btn" onclick="showScreen('stats-screen')">📊 Progress</button>
+</div>
+
+<!-- ══════════════════════════════════
+     HOME
+══════════════════════════════════ -->
+<div class="screen active" id="home">
+  <div class="logo">🚀</div>
+  <h1>Times <span>Tables</span></h1>
+
+  <div id="home-diag-banner" class="diag-banner" style="display:none"></div>
+
+  <div class="range-picker">
+    <h3>Tables to practise</h3>
+    <div class="table-grid" id="table-grid"></div>
+  </div>
+
+  <div class="stats-preview">
+    <div class="stat-item"><div class="stat-num" id="hp-total">0</div><div class="stat-label">Questions</div></div>
+    <div class="stat-item"><div class="stat-num" id="hp-streak">0</div><div class="stat-label">Best Streak</div></div>
+    <div class="stat-item"><div class="stat-num" id="hp-mastered">0</div><div class="stat-label">Mastered</div></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="resetProgress()">Reset</button>
+    <button class="btn btn-diag" onclick="showScreen('diagnosis')">🔍 Diagnose</button>
+    <button class="btn btn-primary" onclick="startSession()">▶ Practice</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     DIAGNOSIS
+══════════════════════════════════ -->
+<div class="screen" id="diagnosis">
+
+  <!-- Intro -->
+  <div id="diag-intro" style="width:100%">
+    <div class="diag-intro-card">
+      <div style="font-size:56px">🔍</div>
+      <h2>Quick <span>Check-up</span></h2>
+      <p>Answer ~30 questions — one per fact — so I can figure out exactly which tables to focus on.</p>
+      <div class="diag-steps">
+        <div class="diag-step"><div class="diag-step-num">1</div><span>Type your answer and press Enter (or ✓)</span></div>
+        <div class="diag-step"><div class="diag-step-num">2</div><span>No hints, no multiple choice — just do your best</span></div>
+        <div class="diag-step"><div class="diag-step-num">3</div><span>After the test you'll see your weak spots and we'll focus on them</span></div>
+      </div>
+      <button class="btn btn-diag" style="width:100%;margin-top:8px" onclick="startDiagnosis()">Let's go! 🚀</button>
+      <button class="btn btn-secondary" style="width:100%" onclick="showScreen('home')">Back</button>
+    </div>
+  </div>
+
+  <!-- Question -->
+  <div id="diag-q-wrap" style="display:none;width:100%">
+    <div class="diag-progress-bar"><div class="diag-progress-fill" id="diag-prog-fill" style="width:0%"></div></div>
+    <div class="diag-counter" id="diag-counter">0 / 30</div>
+    <div class="diag-card">
+      <div class="diag-label">Diagnosis</div>
+      <div class="diag-question" id="diag-question-text">6 <span class="op">×</span> 7 <span class="qm">= ?</span></div>
+      <div class="diag-answer-row">
+        <input class="answer-input" id="diag-input" type="number" min="0" max="144" placeholder="?" autocomplete="off">
+        <button class="check-btn" onclick="diagCheck()">✓</button>
+      </div>
+      <div class="diag-feedback" id="diag-feedback"></div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="diag-results-wrap" style="display:none;width:100%">
+    <div class="diag-results-card">
+      <div style="font-size:48px;text-align:center">📋</div>
+      <h2>Diagnosis done!</h2>
+      <div class="diag-summary-text" id="diag-summary"></div>
+      <div class="table-result-grid" id="diag-table-results"></div>
+      <div class="btn-row" style="margin-top:8px">
+        <button class="btn btn-secondary" onclick="practiceAll()">Practice all</button>
+        <button class="btn btn-primary" onclick="practiceWeak()">Weak spots ⚡</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════
+     QUIZ
+══════════════════════════════════ -->
+<div class="screen" id="quiz">
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <div class="hud">
+    <span id="q-counter">0 / 20</span>
+    <span class="streak-badge" id="streak-badge">🔥 0</span>
+    <span id="session-score">✓ 0</span>
+  </div>
+  <div id="question-wrap">
+    <div class="question-card">
+      <div class="difficulty-dots" id="diff-dots"></div>
+      <div class="question-text" id="question-text">3 <span class="op">×</span> 7 <span class="q-mark">= ?</span></div>
+      <div class="answer-area" id="answer-area">
+        <input class="answer-input" id="answer-input" type="number" min="0" max="144" placeholder="?" autocomplete="off">
+        <button class="check-btn" onclick="checkAnswer()">✓</button>
+      </div>
+      <div class="choices" id="choices-area" style="display:none"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </div>
+  <div class="session-end" id="session-end">
+    <div style="font-size:4rem">🎉</div>
+    <div style="font-size:1.5rem;font-weight:800;">Session done!</div>
+    <div id="session-summary" style="color:var(--muted);text-align:center;line-height:1.6"></div>
+    <div class="btn-row" style="width:100%">
+      <button class="btn btn-secondary" onclick="showScreen('stats-screen')">Progress</button>
+      <button class="btn btn-primary" onclick="startSession()">Again! ⚡</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+     PROGRESS
+══════════════════════════════════ -->
+<div class="screen" id="stats-screen">
+  <h2>Your Progress 📈</h2>
+  <div class="global-stats">
+    <div class="global-stat"><div class="num" id="gs-total">0</div><div class="lbl">Answered</div></div>
+    <div class="global-stat"><div class="num" id="gs-acc">0%</div><div class="lbl">Accuracy</div></div>
+    <div class="global-stat"><div class="num" id="gs-mastered">0</div><div class="lbl">Mastered</div></div>
+  </div>
+  <div class="heat-grid">
+    <table class="heat-table" id="heat-table"></table>
+  </div>
+  <div class="legend">
+    <span style="color:var(--muted)">Difficulty:</span>
+    <span class="legend-item"><span class="legend-swatch" style="background:#06d6a0"></span>Easy</span>
+    <span class="legend-item"><span class="legend-swatch" style="background:#ffd166"></span>Medium</span>
+    <span class="legend-item"><span class="legend-swatch" style="background:#e94560"></span>Hard</span>
+    <span class="legend-item"><span class="legend-swatch" style="background:#2a2a3e"></span>Unseen</span>
+  </div>
+  <button class="btn btn-primary" style="width:100%" onclick="startSession()">Practice weak spots ⚡</button>
+</div>
+
+<div class="confetti-wrap" id="confetti-wrap"></div>
+
+<script>
+// ════════════════════════════════════════
+//  CONSTANTS
+// ════════════════════════════════════════
+const TABLES = [1,2,3,4,5,6,7,8,9,10,11,12];
+const SESSION_LEN = 20;
+
+// Curated diagnosis set: covers each table 2-12 with 2-3 partners each,
+// weighted toward the "hard" range (6-12), shuffled.
+const DIAG_PAIRS = shuffle([
+  [2,4],[2,7],[2,11],
+  [3,4],[3,7],[3,9],[3,12],
+  [4,5],[4,8],[4,12],
+  [5,6],[5,9],[5,11],
+  [6,7],[6,8],[6,11],[6,12],
+  [7,8],[7,9],[7,11],[7,12],
+  [8,9],[8,11],[8,12],
+  [9,10],[9,11],[9,12],
+  [10,11],[10,12],
+  [11,11],[11,12],
+  [12,12],
+]);
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════
+function loadState() { try { return JSON.parse(localStorage.getItem('mt_state2') || '{}'); } catch { return {}; } }
+function saveState() { localStorage.setItem('mt_state2', JSON.stringify(state)); }
+let state = loadState();
+
+function factKey(a, b) { return `${a}x${b}`; }
+
+function getFact(a, b) {
+  const k = factKey(a, b);
+  if (!state[k]) state[k] = { correct: 0, wrong: 0, streak: 0, weight: 5 };
+  return state[k];
+}
+
+function selectedTables() {
+  const saved = JSON.parse(localStorage.getItem('mt_selected2') || 'null');
+  // Default: 2-12 (×1 is trivial)
+  return saved || [2,3,4,5,6,7,8,9,10,11,12];
+}
+function saveSelectedTables(arr) { localStorage.setItem('mt_selected2', JSON.stringify(arr)); }
+
+// ════════════════════════════════════════
+//  ADAPTIVE ALGORITHM
+// ════════════════════════════════════════
+function updateFact(a, b, correct) {
+  const f = getFact(a, b);
+  if (correct) {
+    f.correct++;
+    f.streak++;
+    f.weight = Math.max(1, f.weight - (f.streak >= 3 ? 2 : 1));
+  } else {
+    f.wrong++;
+    f.streak = 0;
+    f.weight = Math.min(12, f.weight + 3);
+  }
+  saveState();
+}
+
+function pickFact(tables) {
+  const pairs = [], weights = [];
+  for (const a of tables) {
+    for (const b of TABLES) {
+      const f = getFact(a, b);
+      pairs.push([a, b]);
+      // Unseen gets moderate weight so new facts are introduced gradually
+      const w = (f.correct === 0 && f.wrong === 0) ? 4 : f.weight;
+      weights.push(w);
+    }
+  }
+  const total = weights.reduce((s, w) => s + w, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < pairs.length; i++) { r -= weights[i]; if (r <= 0) return pairs[i]; }
+  return pairs[pairs.length - 1];
+}
+
+function isMastered(a, b) { const f = getFact(a, b); return f.streak >= 4 && f.weight <= 2; }
+
+// ════════════════════════════════════════
+//  DIAGNOSIS
+// ════════════════════════════════════════
+let diag = { idx: 0, pairs: [], results: {} }; // results: { tableNum: {c,t} }
+let diagAwaiting = false;
+
+function startDiagnosis() {
+  diag = { idx: 0, pairs: [...DIAG_PAIRS], results: {} };
+  diagAwaiting = false;
+  document.getElementById('diag-intro').style.display = 'none';
+  document.getElementById('diag-results-wrap').style.display = 'none';
+  document.getElementById('diag-q-wrap').style.display = '';
+  loadDiagQuestion();
+}
+
+function loadDiagQuestion() {
+  if (diag.idx >= diag.pairs.length) { endDiagnosis(); return; }
+  diagAwaiting = false;
+
+  const [a, b] = diag.pairs[diag.idx];
+  const pct = Math.round(diag.idx / diag.pairs.length * 100);
+  document.getElementById('diag-prog-fill').style.width = pct + '%';
+  document.getElementById('diag-counter').textContent = `${diag.idx} / ${diag.pairs.length}`;
+  document.getElementById('diag-question-text').innerHTML =
+    `${a} <span class="op">×</span> ${b} <span class="qm">= ?</span>`;
+
+  const inp = document.getElementById('diag-input');
+  inp.value = '';
+  inp.className = 'answer-input';
+  inp.focus();
+  document.getElementById('diag-feedback').textContent = '';
+  document.getElementById('diag-feedback').className = 'diag-feedback';
+}
+
+function diagCheck() {
+  if (diagAwaiting) { diag.idx++; loadDiagQuestion(); return; }
+  const inp = document.getElementById('diag-input');
+  const val = parseInt(inp.value);
+  if (isNaN(val)) { inp.focus(); return; }
+
+  const [a, b] = diag.pairs[diag.idx];
+  const correct = val === a * b;
+
+  inp.className = 'answer-input ' + (correct ? 'right' : 'wrong');
+
+  // Record per-table
+  if (!diag.results[a]) diag.results[a] = { c: 0, t: 0 };
+  diag.results[a].t++;
+  if (correct) diag.results[a].c++;
+
+  // Update the adaptive weights immediately
+  updateFact(a, b, correct);
+
+  const fb = document.getElementById('diag-feedback');
+  if (correct) {
+    fb.textContent = '✓ Correct!';
+    fb.className = 'diag-feedback ok';
+  } else {
+    fb.innerHTML = `✗ &nbsp;${a} × ${b} = <strong>${a * b}</strong>`;
+    fb.className = 'diag-feedback bad';
+  }
+
+  diagAwaiting = true;
+  setTimeout(() => { if (diagAwaiting) { diag.idx++; loadDiagQuestion(); } }, correct ? 700 : 1600);
+}
+
+function endDiagnosis() {
+  document.getElementById('diag-q-wrap').style.display = 'none';
+  document.getElementById('diag-results-wrap').style.display = '';
+
+  // Compute per-table strength
+  const weakTables = [], strongTables = [];
+  for (const t of [2,3,4,5,6,7,8,9,10,11,12]) {
+    const r = diag.results[t];
+    if (!r) continue;
+    const pct = r.c / r.t;
+    if (pct < 0.67) weakTables.push(t);
+    else strongTables.push(t);
+  }
+
+  // Build results grid
+  const grid = document.getElementById('diag-table-results');
+  grid.innerHTML = '';
+  for (const t of [2,3,4,5,6,7,8,9,10,11,12]) {
+    const r = diag.results[t];
+    const div = document.createElement('div');
+    if (!r) {
+      div.className = 'table-result-item unseen';
+      div.innerHTML = `<span class="tname">×${t}</span><span class="tscore">—</span>`;
+    } else {
+      const pct = r.c / r.t;
+      const cls = pct >= 0.67 ? 'strong' : pct >= 0.34 ? 'ok' : 'weak';
+      const icon = pct >= 0.67 ? '✓' : pct >= 0.34 ? '~' : '✗';
+      div.className = `table-result-item ${cls}`;
+      div.innerHTML = `<span class="tname">×${t} ${icon}</span><span class="tscore">${r.c}/${r.t}</span>`;
+    }
+    grid.appendChild(div);
+  }
+
+  // Summary text
+  const sumEl = document.getElementById('diag-summary');
+  if (weakTables.length === 0) {
+    sumEl.innerHTML = `🌟 <strong>Excellent!</strong> You're doing great across all tables. Keep practising to lock them in.`;
+  } else {
+    sumEl.innerHTML = `Weak tables: <strong>×${weakTables.join(', ×')}</strong>.<br>Hit "Weak spots ⚡" to focus on these first.`;
+  }
+
+  // Save weak tables for quick access
+  state.__weakTables = weakTables.length > 0 ? weakTables : null;
+  state.__diagDone = true;
+  saveState();
+
+  celebrate();
+  updateHomeBanner();
+}
+
+function practiceWeak() {
+  const weak = state.__weakTables;
+  if (weak && weak.length > 0) saveSelectedTables(weak);
+  else saveSelectedTables([2,3,4,5,6,7,8,9,10,11,12]);
+  buildTablePicker();
+  startSession();
+}
+
+function practiceAll() {
+  saveSelectedTables([2,3,4,5,6,7,8,9,10,11,12]);
+  buildTablePicker();
+  startSession();
+}
+
+// ════════════════════════════════════════
+//  SESSION
+// ════════════════════════════════════════
+let session = { questions: [], idx: 0, correctCount: 0, streak: 0, bestStreak: 0 };
+let currentFact = null;
+let awaitingNext = false;
+
+function startSession() {
+  const tables = selectedTables();
+  session = { questions: [], idx: 0, correctCount: 0, streak: 0, bestStreak: 0 };
+  awaitingNext = false;
+  for (let i = 0; i < SESSION_LEN; i++) session.questions.push(pickFact(tables));
+  showScreen('quiz');
+  document.getElementById('session-end').classList.remove('visible');
+  document.getElementById('question-wrap').style.display = '';
+  loadQuestion();
+}
+
+function loadQuestion() {
+  if (session.idx >= session.questions.length) { endSession(); return; }
+  awaitingNext = false;
+  const [a, b] = session.questions[session.idx];
+  currentFact = [a, b];
+  const f = getFact(a, b);
+
+  const level = Math.min(5, Math.ceil(f.weight / 2.4));
+  document.getElementById('diff-dots').innerHTML =
+    Array.from({length:5}, (_,i) => `<div class="dot${i<level?' active':''}"></div>`).join('');
+
+  document.getElementById('question-text').innerHTML =
+    `${a} <span class="op">×</span> ${b} <span class="q-mark">= ?</span>`;
+
+  const useChoices = f.weight >= 8 || (f.correct === 0 && f.wrong === 0 && Math.random() < 0.3);
+  const answerArea = document.getElementById('answer-area');
+  const choicesArea = document.getElementById('choices-area');
+
+  if (useChoices) {
+    answerArea.style.display = 'none';
+    choicesArea.style.display = 'grid';
+    choicesArea.innerHTML = '';
+    generateChoices(a * b).forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = opt;
+      btn.onclick = () => selectChoice(opt, a * b, btn);
+      choicesArea.appendChild(btn);
+    });
+  } else {
+    answerArea.style.display = 'flex';
+    choicesArea.style.display = 'none';
+    const inp = document.getElementById('answer-input');
+    inp.value = '';
+    inp.className = 'answer-input';
+    inp.focus();
+  }
+
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  updateHud();
+}
+
+function generateChoices(correct) {
+  const opts = new Set([correct]);
+  while (opts.size < 4) {
+    const delta = Math.ceil(Math.random() * 12) * (Math.random() < 0.5 ? 1 : -1);
+    const c = correct + delta;
+    if (c > 0 && c <= 144) opts.add(c);
+  }
+  return [...opts].sort(() => Math.random() - 0.5);
+}
+
+function selectChoice(chosen, answer, btn) {
+  if (awaitingNext) return;
+  document.querySelectorAll('.choice-btn').forEach(b => {
+    b.style.pointerEvents = 'none';
+    if (parseInt(b.textContent) === answer) b.classList.add('correct-choice');
+  });
+  if (chosen !== answer) btn.classList.add('wrong-choice');
+  handleResult(chosen === answer);
+}
+
+function checkAnswer() {
+  if (awaitingNext) { nextQuestion(); return; }
+  const inp = document.getElementById('answer-input');
+  const val = parseInt(inp.value);
+  if (isNaN(val)) { inp.focus(); return; }
+  const [a, b] = currentFact;
+  inp.className = 'answer-input ' + (val === a * b ? 'right' : 'wrong');
+  handleResult(val === a * b);
+}
+
+function handleResult(correct) {
+  const [a, b] = currentFact;
+  updateFact(a, b, correct);
+  awaitingNext = true;
+
+  const fb = document.getElementById('feedback');
+  if (correct) {
+    session.correctCount++;
+    session.streak++;
+    session.bestStreak = Math.max(session.bestStreak, session.streak);
+    fb.textContent = ['🌟 Correct!','⚡ Nice!','🎯 Spot on!','🔥 Yes!','✨ Great!'][Math.floor(Math.random()*5)];
+    fb.className = 'feedback correct';
+    if (session.streak % 5 === 0 && session.streak > 0) celebrate();
+  } else {
+    session.streak = 0;
+    fb.innerHTML = `❌ It's <strong>${a} × ${b} = ${a*b}</strong>`;
+    fb.className = 'feedback incorrect';
+    // Re-queue within next 1-3 questions
+    session.questions.splice(session.idx + Math.floor(Math.random()*3) + 1, 0, [a, b]);
+  }
+
+  updateHud();
+  session.idx++;
+  setTimeout(() => { if (awaitingNext) nextQuestion(); }, correct ? 900 : 1800);
+}
+
+function nextQuestion() {
+  if (session.idx >= session.questions.length) endSession();
+  else loadQuestion();
+}
+
+function updateHud() {
+  const pct = Math.round(session.idx / session.questions.length * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('q-counter').textContent = `${session.idx} / ${session.questions.length}`;
+  document.getElementById('streak-badge').textContent = `🔥 ${session.streak}`;
+  document.getElementById('session-score').textContent = `✓ ${session.correctCount}`;
+}
+
+function endSession() {
+  document.getElementById('question-wrap').style.display = 'none';
+  document.getElementById('session-end').classList.add('visible');
+  state.__bestStreak = Math.max(state.__bestStreak || 0, session.bestStreak);
+  saveState();
+  const acc = session.idx > 0 ? Math.round(session.correctCount / session.idx * 100) : 0;
+  document.getElementById('session-summary').innerHTML =
+    `<strong>${session.correctCount}</strong> / <strong>${session.idx}</strong> correct (${acc}%)<br>Best streak: <strong>${session.bestStreak} 🔥</strong>`;
+  updateHomeStats();
+}
+
+// ════════════════════════════════════════
+//  HOME STATS & BANNER
+// ════════════════════════════════════════
+function updateHomeStats() {
+  let total = 0, mastered = 0;
+  for (const a of TABLES) for (const b of TABLES) {
+    const f = getFact(a, b);
+    total += f.correct + f.wrong;
+    if (isMastered(a, b)) mastered++;
+  }
+  document.getElementById('hp-total').textContent = total;
+  document.getElementById('hp-streak').textContent = state.__bestStreak || 0;
+  document.getElementById('hp-mastered').textContent = mastered;
+  updateHomeBanner();
+}
+
+function updateHomeBanner() {
+  const banner = document.getElementById('home-diag-banner');
+  if (!state.__diagDone) {
+    banner.style.display = '';
+    banner.innerHTML = `<strong>Tip:</strong> Run the 🔍 Diagnosis first so the app knows which tables to focus on!`;
+  } else if (state.__weakTables && state.__weakTables.length > 0) {
+    banner.style.display = '';
+    banner.innerHTML = `Weak tables from last diagnosis: <strong>×${state.__weakTables.join(', ×')}</strong> — these are auto-selected below.`;
+  } else {
+    banner.style.display = 'none';
+  }
+}
+
+// ════════════════════════════════════════
+//  HEAT MAP
+// ════════════════════════════════════════
+function buildHeatMap() {
+  const tbl = document.getElementById('heat-table');
+  let html = '<tr><th>×</th>';
+  for (const b of TABLES) html += `<th>${b}</th>`;
+  html += '</tr>';
+
+  let totalC = 0, totalW = 0, mastered = 0;
+  for (const a of TABLES) {
+    html += `<tr><th>${a}</th>`;
+    for (const b of TABLES) {
+      const f = getFact(a, b);
+      const seen = f.correct + f.wrong > 0;
+      let bg, label;
+      if (!seen) { bg = '#2a2a3e'; label = '·'; }
+      else if (isMastered(a, b)) { bg = '#06d6a0'; label = '★'; mastered++; }
+      else if (f.weight >= 8) { bg = '#e94560'; label = f.weight; }
+      else if (f.weight >= 5) { bg = '#ffd166'; label = f.weight; }
+      else { bg = '#118ab2'; label = f.weight; }
+      totalC += f.correct; totalW += f.wrong;
+      html += `<td class="heat-cell" style="background:${bg}" title="${a}×${b}=${a*b} ✓${f.correct} ✗${f.wrong}">${label}</td>`;
+    }
+    html += '</tr>';
+  }
+  tbl.innerHTML = html;
+
+  const total = totalC + totalW;
+  document.getElementById('gs-total').textContent = total;
+  document.getElementById('gs-acc').textContent = total > 0 ? Math.round(totalC/total*100)+'%' : '0%';
+  document.getElementById('gs-mastered').textContent = mastered;
+}
+
+// ════════════════════════════════════════
+//  UI / NAV
+// ════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach((b, i) => {
+    b.classList.toggle('active', ['home','diagnosis','quiz','stats-screen'][i] === id);
+  });
+  if (id === 'stats-screen') buildHeatMap();
+  if (id === 'home') updateHomeStats();
+  if (id === 'diagnosis') {
+    // Reset to intro view
+    document.getElementById('diag-intro').style.display = '';
+    document.getElementById('diag-q-wrap').style.display = 'none';
+    document.getElementById('diag-results-wrap').style.display = 'none';
+  }
+}
+
+function buildTablePicker() {
+  const selected = selectedTables();
+  const grid = document.getElementById('table-grid');
+  grid.innerHTML = '';
+  TABLES.forEach(n => {
+    const btn = document.createElement('button');
+    btn.className = 'tbl-btn' + (selected.includes(n) ? ' selected' : '');
+    btn.textContent = n;
+    btn.onclick = () => {
+      let sel = selectedTables();
+      if (sel.includes(n)) { if (sel.length > 1) sel = sel.filter(x => x !== n); }
+      else sel = [...sel, n].sort((a,b) => a-b);
+      saveSelectedTables(sel);
+      buildTablePicker();
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function resetProgress() {
+  if (!confirm('Reset all progress? This cannot be undone.')) return;
+  localStorage.removeItem('mt_state2');
+  localStorage.removeItem('mt_selected2');
+  state = {};
+  buildTablePicker();
+  updateHomeStats();
+}
+
+// ════════════════════════════════════════
+//  CELEBRATION
+// ════════════════════════════════════════
+function celebrate() {
+  const wrap = document.getElementById('confetti-wrap');
+  const colors = ['#e94560','#ffd166','#06d6a0','#118ab2','#b48ef0','#ffffff'];
+  for (let i = 0; i < 50; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `left:${Math.random()*100}vw;background:${colors[Math.floor(Math.random()*colors.length)]};animation-duration:${0.8+Math.random()*1.4}s;animation-delay:${Math.random()*0.5}s;transform:rotate(${Math.random()*360}deg);width:${6+Math.random()*8}px;height:${8+Math.random()*10}px;`;
+    wrap.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+}
+
+// ════════════════════════════════════════
+//  KEYBOARD
+// ════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const active = document.querySelector('.screen.active')?.id;
+  if (active === 'quiz') { if (awaitingNext) nextQuestion(); else checkAnswer(); }
+  if (active === 'diagnosis' && document.getElementById('diag-q-wrap').style.display !== 'none') diagCheck();
+});
+
+// ════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════
+// If weak tables from diagnosis exist, pre-select them
+if (state.__weakTables && state.__weakTables.length > 0 && !localStorage.getItem('mt_selected2')) {
+  saveSelectedTables(state.__weakTables);
+}
+buildTablePicker();
+updateHomeStats();
+</script>
+</body>
+</html>
